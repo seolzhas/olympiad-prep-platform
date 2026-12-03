@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4e79">
+<title>Olympiad Prep Platform</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root { --blue:#1f4e79; --blue2:#2e75b6; --bg:#f6f8fb; --ink:#1b2430; --muted:#5b6675; --ok:#1e8e3e; --bad:#c5221f; --card:#fff; --line:#e3e8ef; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  header { background:var(--blue); color:#fff; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; }
+  header a { color:#fff; text-decoration:none; font-weight:700; }
+  header select { background:transparent; color:#fff; border:1px solid #ffffff66; border-radius:6px; padding:2px 6px; }
+  header select option { color:#000; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .hero h1 { font-size:1.6rem; margin:0 0 8px; }
+  .muted { color:var(--muted); }
+  .btn { display:inline-block; background:var(--blue2); color:#fff; border:0; border-radius:8px; padding:10px 16px; font-size:1rem; cursor:pointer; text-decoration:none; }
+  .btn.secondary { background:#fff; color:var(--blue2); border:1px solid var(--blue2); }
+  .topic { display:flex; justify-content:space-between; align-items:center; text-decoration:none; color:inherit; }
+  .topic h3 { margin:0; font-size:1.05rem; }
+  .bar { height:6px; background:var(--line); border-radius:3px; margin-top:8px; overflow:hidden; }
+  .bar > div { height:100%; background:var(--ok); }
+  .video { aspect-ratio:16/9; background:#0d1b2a; color:#cfd8e3; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:6px; }
+  .video .play { width:56px; height:56px; border-radius:50%; background:#ffffff22; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  input[type=text] { width:100%; padding:10px; font-size:1rem; border:1px solid var(--line); border-radius:8px; margin:8px 0; }
+  .fb.ok { color:var(--ok); font-weight:600; } .fb.bad { color:var(--bad); font-weight:600; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--blue2); }
+  ol.steps li { margin-bottom:4px; }
+  .pill { font-size:.75rem; background:#e8f0fb; color:var(--blue); padding:2px 8px; border-radius:999px; }
+  footer { text-align:center; font-size:.8rem; color:var(--muted); padding:24px 16px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<header>
+  <a href="#/">∑ Olympiad Prep</a>
+  <select id="lang" aria-label="Language">
+    <option value="en">EN</option><option value="ru">RU</option><option value="kk">KZ</option>
+  </select>
+</header>
+<main id="app"></main>
+<footer>Free · No ads · Open source (MIT, content CC BY-SA 4.0) · <a href="https://github.com/seolzhas/olympiad-prep-platform">GitHub</a></footer>
+
+<script>
+// ---- UI strings (EN / RU / KZ) ----
+const T = {
+  en:{tag:"Free olympiad math for every student",sub:"Theory, short videos and practice with step-by-step solutions. Works on old phones and slow internet.",start:"Start learning",name:"Nickname (no real name needed)",topics:"Topics",progress:"Your progress",lesson:"Theory",video:"Short video",practice:"Practice",check:"Check",hint:"Hint",solution:"Step-by-step solution",right:"Correct!",wrong:"Not yet — try again or open the hint.",next:"Next problem",back:"Back to topics",done:"solved",reset:"Delete my data",hello:"Hi"},
+  ru:{tag:"Бесплатная олимпиадная математика для каждого",sub:"Теория, короткие видео и задачи с пошаговыми решениями. Работает на старых телефонах и медленном интернете.",start:"Начать",name:"Никнейм (настоящее имя не нужно)",topics:"Темы",progress:"Ваш прогресс",lesson:"Теория",video:"Короткое видео",practice:"Практика",check:"Проверить",hint:"Подсказка",solution:"Пошаговое решение",right:"Верно!",wrong:"Пока нет — попробуйте ещё или откройте подсказку.",next:"Следующая задача",back:"К темам",done:"решено",reset:"Удалить мои данные",hello:"Привет"},
+  kk:{tag:"Әр оқушыға тегін олимпиадалық математика",sub:"Теория, қысқа бейнелер және қадамдық шешімі бар есептер. Ескі телефонда да жұмыс істейді.",start:"Бастау",name:"Лақап ат (шын аты қажет емес)",topics:"Тақырыптар",progress:"Сіздің үлгеріміңіз",lesson:"Теория",video:"Қысқа бейне",practice:"Жаттығу",check:"Тексеру",hint:"Кеңес",solution:"Қадамдық шешім",right:"Дұрыс!",wrong:"Әзірге жоқ — қайта көріңіз.",next:"Келесі есеп",back:"Тақырыптарға",done:"шешілді",reset:"Деректерімді жою",hello:"Сәлем"}
+};
+
+// ---- Content (mirrors content/en/*.md; English only in the prototype) ----
+const TOPICS = [
+ {id:"nt",title:"Number theory",icon:"🔢",theory:["A number leaves a <b>remainder</b> when divided: 17 = 5·3 + 2, so 17 gives remainder 2 when divided by 3.","Two numbers are <b>congruent mod n</b> if they give the same remainder: 17 ≡ 2 (mod 3).","Key trick: the last digit of a number is its remainder mod 10, so you can track last digits instead of huge numbers."],
+  problems:[
+   {q:"What is the last digit of 7<sup>2026</sup>?",a:"9",hint:"Write out the last digits of 7¹, 7², 7³, 7⁴, 7⁵… Do they repeat?",steps:["Last digits of powers of 7: 7, 9, 3, 1, 7, 9, 3, 1… — a cycle of length 4.","2026 = 4·506 + 2, so 7²⁰²⁶ is at position 2 in the cycle.","Position 2 is 9. Answer: 9."]},
+   {q:"Find the remainder when 2<sup>100</sup> is divided by 3.",a:"1",hint:"2 ≡ −1 (mod 3).",steps:["2 ≡ −1 (mod 3).","So 2¹⁰⁰ ≡ (−1)¹⁰⁰ = 1 (mod 3).","Answer: 1."]}]},
+ {id:"alg",title:"Algebra",icon:"✖️",theory:["Useful identity: a² − b² = (a − b)(a + b).","It turns hard arithmetic into easy multiplication: 101² − 99² = (2)(200) = 400."],
+  problems:[{q:"Compute 2026² − 2024².",a:"8100",hint:"Use a² − b² = (a − b)(a + b).",steps:["a − b = 2, a + b = 4050.","2 · 4050 = 8100.","Answer: 8100."]}]},
+ {id:"geo",title:"Geometry",icon:"📐",theory:["The angles of any triangle add up to 180°.","An exterior angle equals the sum of the two opposite interior angles."],
+  problems:[{q:"Two angles of a triangle are 47° and 68°. Find the third angle (in degrees).",a:"65",hint:"All three angles add up to 180°.",steps:["47 + 68 = 115.","180 − 115 = 65.","Answer: 65°."]}]},
+ {id:"comb",title:"Combinatorics",icon:"🎲",theory:["<b>Pigeonhole principle:</b> if n + 1 pigeons sit in n holes, some hole has at least 2 pigeons.","Rule of product: if step 1 has m options and step 2 has n options, there are m·n ways in total."],
+  problems:[{q:"What is the smallest number of students in a class that guarantees two of them were born in the same month?",a:"13",hint:"Months are the holes, students are the pigeons.",steps:["There are 12 months (holes).","With 12 students all months could be different.","With 13, by pigeonhole two share a month. Answer: 13."]}]}
+];
+
+// ---- State: stored only on this device (data minimisation, see PRIVACY.md) ----
+const S = JSON.parse(localStorage.getItem("opp") || '{"lang":"en","nick":"","solved":{}}');
+const save = () => localStorage.setItem("opp", JSON.stringify(S));
+const t = k => T[S.lang][k];
+const solvedIn = tp => tp.problems.filter((_, i) => S.solved[tp.id + i]).length;
+const $ = s => document.querySelector(s);
+$("#lang").value = S.lang;
+$("#lang").onchange = e => { S.lang = e.target.value; save(); render(); };
+
+function home() {
+  return `<div class="card hero"><span class="pill">MVP prototype</span><h1>${t("tag")}</h1><p class="muted">${t("sub")}</p>
+    <input type="text" id="nick" placeholder="${t("name")}" value="${S.nick}">
+    <button class="btn" onclick="S.nick=document.getElementById('nick').value.trim();save();location.hash='#/topics'">${t("start")}</button></div>
+    <div class="card"><b>SDG 4</b> Quality Education · <b>SDG 10</b> Reduced Inequalities</div>`;
+}
+function topics() {
+  const total = TOPICS.reduce((s, x) => s + x.problems.length, 0), got = Object.keys(S.solved).length;
+  return `<div class="card"><b>${t("hello")}${S.nick ? ", " + S.nick : ""}!</b> ${t("progress")}: ${got}/${total} ${t("done")}
+    <div class="bar"><div style="width:${got / total * 100}%"></div></div></div><h2>${t("topics")}</h2>` +
+    TOPICS.map(x => `<a class="card topic" href="#/topic/${x.id}"><div><h3>${x.icon} ${x.title}</h3>
+      <span class="muted">${solvedIn(x)}/${x.problems.length} ${t("done")}</span>
+      <div class="bar"><div style="width:${solvedIn(x) / x.problems.length * 100}%"></div></div></div><span>›</span></a>`).join("") +
+    `<button class="btn secondary" onclick="localStorage.removeItem('opp');location.hash='#/';location.reload()">${t("reset")}</button>`;
+}
+function topic(id) {
+  const x = TOPICS.find(z => z.id === id);
+  return `<a href="#/topics">‹ ${t("back")}</a><h2>${x.icon} ${x.title}</h2>
+    <div class="card"><h3>${t("lesson")}</h3>${x.theory.map(p => `<p>${p}</p>`).join("")}</div>
+    <div class="card"><h3>${t("video")}</h3><div class="video"><div class="play">▶</div><span>3–5 min · low-data 240p</span></div></div>
+    <a class="btn" href="#/practice/${id}/0">${t("practice")} →</a>`;
+}
+function practice(id, i) {
+  const x = TOPICS.find(z => z.id === id), p = x.problems[i];
+  const nxt = i + 1 < x.problems.length ? `#/practice/${id}/${i + 1}` : "#/topics";
+  return `<a href="#/topic/${id}">‹ ${x.title}</a><div class="card"><span class="pill">${t("practice")} ${i + 1}/${x.problems.length}</span>
+    <p style="font-size:1.15rem">${p.q}</p>
+    <input type="text" id="ans" inputmode="numeric" placeholder="Answer">
+    <div class="row"><button class="btn" onclick="check('${id}',${i})">${t("check")}</button><a class="btn secondary" href="${nxt}">${t("next")}</a></div>
+    <p id="fb" class="fb"></p>
+    <details><summary>${t("hint")}</summary><p>${p.hint}</p></details>
+    <details id="sol"><summary>${t("solution")}</summary><ol class="steps">${p.steps.map(s => `<li>${s}</li>`).join("")}</ol></details></div>`;
+}
+function check(id, i) {
+  const p = TOPICS.find(z => z.id === id).problems[i], ok = $("#ans").value.trim() === p.a, fb = $("#fb");
+  fb.className = "fb " + (ok ? "ok" : "bad"); fb.textContent = ok ? t("right") : t("wrong");
+  if (ok) { S.solved[id + i] = 1; save(); $("#sol").open = true; }
+}
+function render() {
+  const h = location.hash.split("/");
+  $("#app").innerHTML = h[1] === "topics" ? topics() : h[1] === "topic" ? topic(h[2]) : h[1] === "practice" ? practice(h[2], +h[3]) : home();
+  window.scrollTo(0, 0);
+}
+window.onhashchange = render; render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
