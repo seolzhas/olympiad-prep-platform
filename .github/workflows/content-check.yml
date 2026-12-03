@@ -1,0 +1,16 @@
+name: Content check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every problem file has front matter (topic, level, language)
+        run: |
+          fail=0
+          for f in $(find content -name '*.md' ! -name 'README.md'); do
+            for key in topic level language; do
+              grep -q "^$key:" "$f" || { echo "::error file=$f::missing '$key'"; fail=1; }
+            done
+          done
+          exit $fail
